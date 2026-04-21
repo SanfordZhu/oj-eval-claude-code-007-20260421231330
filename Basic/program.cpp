@@ -1,64 +1,90 @@
 /*
  * File: program.cpp
  * -----------------
- * This file is a stub implementation of the program.h interface
- * in which none of the methods do anything beyond returning a
- * value of the correct type.  Your job is to fill in the bodies
- * of each of these methods with an implementation that satisfies
- * the performance guarantees specified in the assignment.
+ * Implementation of the Program class that stores a BASIC program
+ * as a collection of numbered source lines and parsed statements.
  */
 
 #include "program.hpp"
-
-
+#include "statement.hpp"
+#include "Utils/error.hpp"
 
 Program::Program() = default;
 
-Program::~Program() = default;
+Program::~Program() {
+    clear();
+}
 
 void Program::clear() {
-    // Replace this stub with your own code
-    //todo
+    for (auto &kv : lines) {
+        if (kv.second.parsed) {
+            delete kv.second.parsed;
+            kv.second.parsed = nullptr;
+        }
+    }
+    lines.clear();
 }
 
 void Program::addSourceLine(int lineNumber, const std::string &line) {
-    // Replace this stub with your own code
-    //todo
+    auto it = lines.find(lineNumber);
+    if (it != lines.end()) {
+        if (it->second.parsed) {
+            delete it->second.parsed;
+            it->second.parsed = nullptr;
+        }
+        it->second.source = line;
+    } else {
+        LineEntry entry;
+        entry.source = line;
+        entry.parsed = nullptr;
+        lines[lineNumber] = entry;
+    }
 }
 
 void Program::removeSourceLine(int lineNumber) {
-    // Replace this stub with your own code
-    //todo
+    auto it = lines.find(lineNumber);
+    if (it == lines.end()) return;
+    if (it->second.parsed) {
+        delete it->second.parsed;
+        it->second.parsed = nullptr;
+    }
+    lines.erase(it);
 }
 
 std::string Program::getSourceLine(int lineNumber) {
-    // Replace this stub with your own code
-    //todo
+    auto it = lines.find(lineNumber);
+    if (it == lines.end()) return "";
+    return it->second.source;
 }
 
 void Program::setParsedStatement(int lineNumber, Statement *stmt) {
-    // Replace this stub with your own code
-    //todo
+    auto it = lines.find(lineNumber);
+    if (it == lines.end()) {
+        error("SYNTAX ERROR");
+    }
+    if (it->second.parsed) {
+        delete it->second.parsed;
+    }
+    it->second.parsed = stmt;
 }
 
-//void Program::removeSourceLine(int lineNumber) {
-
 Statement *Program::getParsedStatement(int lineNumber) {
-   // Replace this stub with your own code
-   //todo
+    auto it = lines.find(lineNumber);
+    if (it == lines.end()) return nullptr;
+    return it->second.parsed;
 }
 
 int Program::getFirstLineNumber() {
-    // Replace this stub with your own code
-    //todo
+    if (lines.empty()) return -1;
+    return lines.begin()->first;
 }
 
 int Program::getNextLineNumber(int lineNumber) {
-    // Replace this stub with your own code
-    //todo
+    auto it = lines.upper_bound(lineNumber);
+    if (it == lines.end()) return -1;
+    return it->first;
 }
 
-//more func to add
-//todo
-
-
+bool Program::hasLine(int lineNumber) const {
+    return lines.find(lineNumber) != lines.end();
+}
